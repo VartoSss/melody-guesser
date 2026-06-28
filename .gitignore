@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+
+# Data — CSV-файлы генерируются в процессе игры
+data/*.csv
+
+# Музыкальные файлы — пользователь добавляет сам
+music/**
+!music/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db

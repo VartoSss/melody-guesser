@@ -1,0 +1,74 @@
+[project]
+name = "melody-guesser"
+version = "0.1.0"
+description = "Melody guesser — приложение для игры угадай мелодию"
+authors = [
+    {name = "a.s.elkin"}
+]
+dynamic = ["dependencies"]
+requires-python = ">=3.13, <3.14"
+
+[[tool.poetry.source]]
+name = "internal"
+url = "https://artifactory.tcsbank.ru/artifactory/api/pypi/python-all/simple"
+priority = "primary"
+
+[[tool.poetry.source]]
+name = "pypi_proxy"
+url = "https://artifactory.tcsbank.ru/artifactory/api/pypi/python-pypi-used-proxy/simple"
+priority = "primary"
+
+[tool.poetry.dependencies]
+python = ">=3.13, <3.14"
+fastapi = "^0.115"
+uvicorn = {version = "^0.30", extras = ["standard"]}
+python-multipart = "^0.0.12"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"
+pytest-asyncio = "^0.24"
+pytest-xdist = "^3.6"
+pytest-deadfixtures = "^2.2"
+mypy = "^1.14"
+ruff = "^0.9"
+pytest-cov = "^7.1.0"
+pytest-rerunfailures = "^16.1"
+pytest-markers-presence = "^0.13.1"
+types-aiobotocore-s3 = "^2.15"
+poetry = "^2.1"
+types-pyyaml = "^6.0.12.20250915"
+types-protobuf = "^7.34.1.20260408"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["services/kish/infrastructure/grpc/accounts/generated"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"**/generated/**" = ["E", "F", "I", "UP", "B", "SIM", "ERA"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+ignore_missing_imports = false
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+no_implicit_reexport = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "unit: unit tests — domain + use cases без framework",
+    "integration: integration tests — adapters (DB/Kafka/HTTP)",
+    "contract: contract tests — API/event schemas",
+    "system: system/e2e tests",
+]

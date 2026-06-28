@@ -1,0 +1,63 @@
+PYTHON_VERSION := 3.13
+VENV ?= .venv
+JOBS ?= 4
+
+UNAME ?= $(shell uname)
+
+pre-init: pre-init-$(UNAME)
+
+pre-init-Linux:
+	sudo apt-get install python$(PYTHON_VERSION) python$(PYTHON_VERSION)-venv \
+	  python$(PYTHON_VERSION)-dev python$(PYTHON_VERSION)-distutils gcc \
+	  libsasl2-dev libldap2-dev libssl-dev libpq-dev g++ \
+	  libcurl4-gnutls-dev libgnutls28-dev tmux
+
+pre-init-Darwin:
+	brew install python@$(PYTHON_VERSION) gcc openssl libpq tmux
+
+.create-venv:
+	test -d $(VENV) || python$(PYTHON_VERSION) -m venv $(VENV)
+	$(VENV)/bin/python -m pip install --upgrade pip
+	$(VENV)/bin/python -m pip install poetry
+
+init: .create-venv
+	$(VENV)/bin/poetry sync --with dev --no-root
+
+lock:
+	$(VENV)/bin/poetry lock
+
+check-lock:
+	$(VENV)/bin/poetry check --lock
+
+mypy:
+	$(VENV)/bin/mypy $(SRC) --show-traceback
+
+pytest-lint:
+	$(VENV)/bin/pytest -p deadfixtures --dead-fixtures --dup-fixtures $(TESTS)
+
+ruff-lint:
+	$(VENV)/bin/ruff check $(ALL)
+
+lint: ruff-lint mypy pytest-lint
+
+parallel-lint:
+	make -j $(JOBS) lint check-lock
+
+pretty:
+	$(VENV)/bin/ruff format $(ALL)
+	$(VENV)/bin/ruff check $(ALL) --fix --show-fixes
+
+plint: pretty lint
+
+up:
+	docker-compose up -d redis kafka
+
+run:
+	$(VENV)/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+
+down:
+	docker-compose down -v
+
+.PHONY: pre-init init lock check-lock mypy pytest-lint ruff-lint lint \
+        parallel-lint pretty plint run \
+        test-unit test-integration test-contract test-migrations test-all api-gateway up
